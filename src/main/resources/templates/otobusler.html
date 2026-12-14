@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BoluBüs - Otobüsler</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', -apple-system, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: url('/images/arkaplan.jpg') center/cover no-repeat fixed, linear-gradient(180deg, #4ea3df, #dbeeff);
+            padding: 16px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .btn-back {
+            background: #d92b2b;
+            color: #fff;
+            text-decoration: none;
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 14px;
+            box-shadow: 0 4px 10px rgba(217, 43, 43, 0.3);
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .brand-mini {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 800;
+            color: #162b44;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        .brand-slogan {
+            position: absolute;
+            top: 115%;
+            left: 0;
+            background: rgba(22, 43, 68, 0.92);
+            color: #fff;
+            font-size: 11px;
+            padding: 5px 10px;
+            border-radius: 6px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: 0.2s;
+            z-index: 99;
+        }
+
+        .brand-mini:hover .brand-slogan {
+            opacity: 1;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-loc {
+            background: #ffffff;
+            color: #162b44;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-duyuru {
+            background: #d92b2b;
+            color: #fff;
+            text-decoration: none;
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 13px;
+            box-shadow: 0 4px 12px rgba(217, 43, 43, 0.3);
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 320px 1.25fr 0.85fr;
+            gap: 18px;
+            flex: 1;
+            min-height: 540px;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 18px;
+            border: 1.5px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 12px 32px rgba(15, 35, 65, 0.14);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .panel-head h2 {
+            font-size: 18px;
+            font-weight: 800;
+            color: #162b44;
+        }
+
+        .panel-head span {
+            font-size: 11px;
+            color: #64748b;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-bottom: 10px;
+            outline: none;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .filter-btn {
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .filter-btn.active {
+            background: #d92b2b;
+            color: #fff;
+            border-color: #d92b2b;
+        }
+
+        .hat-list {
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-right: 4px;
+        }
+
+        .hat-card {
+            background: #ffffff;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            position: relative;
+        }
+
+        .hat-card:hover {
+            border-color: #94a3b8;
+        }
+
+        .hat-card.selected {
+            border: 2px solid #d92b2b;
+            background: #fff5f5;
+        }
+
+        .hat-card h3 {
+            font-size: 14px;
+            font-weight: 800;
+            color: #162b44;
+            margin-bottom: 4px;
+        }
+
+        .hat-card.selected h3 {
+            color: #d92b2b;
+        }
+
+        .hat-card p {
+            font-size: 12px;
+            color: #475569;
+            line-height: 1.4;
+        }
+
+        .badge-yakin {
+            display: none;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #fef3c7;
+            color: #b45309;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 3px 7px;
+            border-radius: 6px;
+        }
+
+        .hat-card.en-yakin .badge-yakin {
+            display: inline-block;
+        }
+
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #475569;
+            padding: 20px;
+        }
+
+        .empty-state h3 {
+            font-size: 16px;
+            color: #162b44;
+            margin: 12px 0 6px;
+        }
+
+        .empty-state p {
+            font-size: 12.5px;
+            line-height: 1.5;
+            max-width: 280px;
+        }
+
+        .en-yakin-banner {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 12px;
+            margin-bottom: 10px;
+            text-align: center;
+            display: none;
+        }
+
+        .yon-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: #e2e8f0;
+            padding: 4px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
+
+        .yon-btn {
+            border: none;
+            background: transparent;
+            padding: 7px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            color: #334155;
+        }
+
+        .yon-btn.active {
+            background: #d92b2b;
+            color: #fff;
+        }
+
+        .detail-scroll {
+            overflow-y: auto;
+            flex: 1;
+            padding-right: 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .info-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px;
+        }
+
+        .info-card.note-card {
+            background: #fffbeb;
+            border-color: #fde68a;
+        }
+
+        .info-card h4 {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #162b44;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .info-card.note-card h4 {
+            color: #92400e;
+        }
+
+        .info-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 12.5px;
+            color: #1e293b;
+            line-height: 1.45;
+        }
+
+        .timeline {
+            padding-left: 6px;
+        }
+
+        .stop-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 8px 8px 20px;
+            border-left: 3px solid #d92b2b;
+            position: relative;
+        }
+
+        .stop-row::before {
+            content: "";
+            width: 11px;
+            height: 11px;
+            background: #fff;
+            border: 3px solid #d92b2b;
+            border-radius: 50%;
+            position: absolute;
+            left: -7px;
+            top: 12px;
+        }
+
+        .stop-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .map-wrap {
+            position: relative;
+            flex: 1;
+            border-radius: 14px;
+            overflow: hidden;
+            min-height: 400px;
+        }
+
+        #boluMap {
+            width: 100%;
+            height: 100%;
+            min-height: 400px;
+        }
+
+        .map-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+            padding: 20px;
+        }
+
+        .map-overlay-box {
+            background: #fff;
+            padding: 22px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+            max-width: 280px;
+        }
+
+        @media (max-width: 1024px) {
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="header">
+        <div class="header-left">
+            <a href="/anasayfa" class="btn-back">← Ana Sayfa</a>
+            <h1 class="page-title">Otobüsler</h1>
+            <div class="brand-mini">
+                🚌 BoluBüs
+                <span class="brand-slogan">Bolu'da yolda olmanın en kolay hali</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <button onclick="konumumuBul()" class="btn-loc">📍 Konumumu Bildir</button>
+            <a href="/duyurular" class="btn-duyuru">📢 Duyurular</a>
+        </div>
+    </header>
+
+    <div class="grid-3">
+        <!-- Sol Panel: Hat Listesi -->
+        <section class="glass-panel">
+            <div class="panel-head">
+                <h2>Hat Listesi</h2>
+                <span>İncelemek istediğiniz hattı seçin</span>
+            </div>
+            <input type="text" id="hatAra" class="search-input" placeholder="Hat adı, no veya durak ara..."
+                oninput="filtrele()">
+            <div class="filter-row">
+                <button class="filter-btn active" onclick="kategoriSec('Tümü', this)">Tüm Hatlar</button>
+                <button class="filter-btn" onclick="kategoriSec('Kampüs', this)">Kampüs</button>
+                <button class="filter-btn" onclick="kategoriSec('Merkez', this)">Merkez</button>
+            </div>
+            <div class="hat-list" id="hatListesi">
+                <div th:each="h : ${hatlar}" class="hat-card"
+                    th:attr="data-kod=${h.hatKodu}, data-kat=${h.kategori}, data-ad=${(h.hatAdi + ' ' + h.ozetRota).toLowerCase()}"
+                    onclick="hatSec(this.getAttribute('data-kod'))">
+                    <span class="badge-yakin">⭐ En Yakın Hat</span>
+                    <h3 th:text="${h.hatAdi}"></h3>
+                    <p th:text="${h.ozetRota}"></p>
+                    <p th:text="${h.calismaSaatleri}"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Orta Panel: Detaylar, Saatler, Notlar ve Duraklar -->
+        <section class="glass-panel">
+            <div class="panel-head">
+                <h2>Hat Detayları ve Sefer Saatleri</h2>
+            </div>
+
+            <div id="ortaBos" class="empty-state">
+                <div style="font-size: 48px;">🚌</div>
+                <h3>Lütfen sol taraftaki listeden incelemek istediğiniz otobüs hattını seçin.</h3>
+                <p>Seçtiğiniz hattın durakları, hafta içi/hafta sonu kalkış saatleri ve hat notları burada
+                    listelenecektir.</p>
+            </div>
+
+            <div id="ortaDolu" style="display:none; flex-direction:column; flex:1; overflow:hidden;">
+                <div id="enYakinBanner" class="en-yakin-banner"></div>
+                <div class="yon-tabs">
+                    <button id="btnGidis" class="yon-btn active" onclick="yonDegistir('gidis')">Gidiş Sırası</button>
+                    <button id="btnDonus" class="yon-btn" onclick="yonDegistir('donus')">Ters Sıra</button>
+                </div>
+                <div class="detail-scroll">
+                    <div id="notlarKutusu" class="info-card note-card" style="display:none;">
+                        <h4>Hat Notları ve Sefer Süresi</h4>
+                        <ul id="notlarListesi" class="info-list"></ul>
+                    </div>
+
+                    <div class="info-card">
+                        <h4>Hafta İçi Kalkış Saatleri</h4>
+                        <ul id="haftaIciListesi" class="info-list"></ul>
+                    </div>
+
+                    <div class="info-card">
+                        <h4>Hafta Sonu ve Resmi Tatillerde Kalkış Saatleri</h4>
+                        <ul id="haftaSonuListesi" class="info-list"></ul>
+                    </div>
+
+                    <div class="info-card">
+                        <h4>Güzergah Durakları</h4>
+                        <div class="timeline" id="durakZamanCizelgesi"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sağ Panel: Harita -->
+        <section class="glass-panel">
+            <div class="panel-head">
+                <h2>Bolu Haritası</h2>
+            </div>
+            <div class="map-wrap">
+                <div id="boluMap"></div>
+                <div id="haritaOverlay" class="map-overlay">
+                    <div class="map-overlay-box">
+                        <div style="font-size:34px; margin-bottom:8px;">🗺️</div>
+                        <h3 id="haritaBilgiBaslik" style="font-size:15px; color:#162b44; margin-bottom:6px;">
+                            İncelemek istediğiniz hattı soldan seçin.
+                        </h3>
+                        <p id="haritaBilgiAciklama" style="font-size:12px; color:#64748b;">
+                            Hat durakları ve sefer saatleri orta panelde detaylı olarak listelenir.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        let seciliHat = null;
+        let seciliYon = 'gidis';
+        let seciliKategori = 'Tümü';
+
+        const map = L.map('boluMap').setView([40.7350, 31.5800], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+        const rotaKatmani = L.layerGroup().addTo(map);
+
+        function kategoriSec(kat, btn) {
+            seciliKategori = kat;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            filtrele();
+        }
+
+        function filtrele() {
+            const q = document.getElementById('hatAra').value.toLowerCase();
+            document.querySelectorAll('.hat-card').forEach(card => {
+                const ad = card.getAttribute('data-ad');
+                const kat = card.getAttribute('data-kat');
+                const eslesti = ad.includes(q) && (seciliKategori === 'Tümü' || kat === seciliKategori);
+                card.style.display = eslesti ? 'block' : 'none';
+            });
+        }
+
+        function hatSec(hatKodu) {
+            seciliHat = hatKodu;
+            document.querySelectorAll('.hat-card').forEach(c => {
+                c.classList.toggle('selected', c.getAttribute('data-kod') === hatKodu);
+            });
+            document.getElementById('ortaBos').style.display = 'none';
+            document.getElementById('ortaDolu').style.display = 'flex';
+            veriyiGetir();
+        }
+
+        function yonDegistir(yon) {
+            seciliYon = yon;
+            document.getElementById('btnGidis').classList.toggle('active', yon === 'gidis');
+            document.getElementById('btnDonus').classList.toggle('active', yon === 'donus');
+            if (seciliHat) veriyiGetir();
+        }
+
+        async function veriyiGetir() {
+            if (!seciliHat) return;
+            const res = await fetch(`/api/otobusler/hat/${seciliHat}?yon=${seciliYon}`);
+            const data = await res.json();
+            if (!data.duraklar) return;
+
+            // Notlar
+            const notKutusu = document.getElementById('notlarKutusu');
+            const notListesi = document.getElementById('notlarListesi');
+            if (data.notlar && data.notlar.length > 0) {
+                notKutusu.style.display = 'block';
+                notListesi.innerHTML = data.notlar.map(n => `<li>• ${n}</li>`).join('');
+            } else {
+                notKutusu.style.display = 'none';
+            }
+
+            // Hafta içi saatler
+            const hiListesi = document.getElementById('haftaIciListesi');
+            if (data.haftaIciSaatler && data.haftaIciSaatler.length > 0) {
+                hiListesi.innerHTML = data.haftaIciSaatler.map(s => `<li>${s}</li>`).join('');
+            } else {
+                hiListesi.innerHTML = '<li>-</li>';
+            }
+
+            // Hafta sonu saatler
+            const hsListesi = document.getElementById('haftaSonuListesi');
+            if (data.haftaSonuSaatler && data.haftaSonuSaatler.length > 0) {
+                hsListesi.innerHTML = data.haftaSonuSaatler.map(s => `<li>${s}</li>`).join('');
+            } else {
+                hsListesi.innerHTML = '<li>-</li>';
+            }
+
+            // Duraklar
+            const liste = document.getElementById('durakZamanCizelgesi');
+            liste.innerHTML = data.duraklar.map((d, idx) => `
+                <div class="stop-row">
+                    <div class="stop-name">${idx + 1}. ${d.ad}</div>
+                </div>
+            `).join('');
+
+            // Harita çizimi (yalnızca geçerli koordinat varsa çizer)
+            rotaKatmani.clearLayers();
+            const gecerliNoktalar = data.duraklar.filter(d => d.enlem !== 0 && d.boylam !== 0);
+            if (gecerliNoktalar.length > 0) {
+                document.getElementById('haritaOverlay').style.display = 'none';
+                const koordinatlar = gecerliNoktalar.map(d => [d.enlem, d.boylam]);
+                L.polyline(koordinatlar, { color: '#1d4ed8', weight: 5, opacity: 0.85 }).addTo(rotaKatmani);
+                gecerliNoktalar.forEach(d => {
+                    L.circleMarker([d.enlem, d.boylam], {
+                        radius: 6, color: '#1e3a8a', fillColor: '#ffffff', fillOpacity: 1, weight: 3
+                    }).bindPopup(`<b>${d.ad}</b>`).addTo(rotaKatmani);
+                });
+            } else {
+                document.getElementById('haritaOverlay').style.display = 'flex';
+                document.getElementById('haritaBilgiBaslik').textContent = data.hatAdi;
+                document.getElementById('haritaBilgiAciklama').textContent =
+                    'Bu hat için durak koordinat verisi girilmediğinden harita çizimi gösterilmiyor.';
+            }
+        }
+
+        function konumumuBul() {
+            if (!navigator.geolocation) {
+                alert("Tarayıcınız konum özelliğini desteklemiyor.");
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(async pos => {
+                const res = await fetch(`/api/otobusler/en-yakin?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`);
+                const data = await res.json();
+                if (data.hatKodu) {
+                    hatSec(data.hatKodu);
+                }
+            }, () => {
+                alert("Konum izni alınamadı.");
+            });
+        }
+    </script>
+</body>
+
+</html>

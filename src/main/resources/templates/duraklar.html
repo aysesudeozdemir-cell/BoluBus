@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Yakındaki Duraklar - BoluBüs</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: #111;
+            min-height: 100vh;
+            padding: 28px 3vw;
+            background: #7cc4f2 url('/images/arkaplan.jpg') center / cover fixed;
+        }
+
+        header,
+        .grup,
+        .ust {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        header {
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            font-size: clamp(24px, 2.6vw, 40px);
+        }
+
+        h2 {
+            font-size: 22px;
+        }
+
+        .alt {
+            color: #556;
+            margin: 4px 0 12px;
+        }
+
+        .logo {
+            color: #fff;
+            font-weight: 800;
+            font-size: 24px;
+            text-shadow: 0 1px 4px #0006;
+        }
+
+        button,
+        .btn {
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .btn {
+            background: #d32027;
+            color: #fff;
+            border: 0;
+            border-radius: 10px;
+            padding: 11px 18px;
+            font-weight: 700;
+            font-size: 15px;
+            text-decoration: none;
+        }
+
+        #konum {
+            background: #fff;
+            color: #111;
+        }
+
+        #durum {
+            font-weight: 600;
+            font-size: 13px;
+            color: #1d4e7a;
+            margin-bottom: 10px;
+        }
+
+        .hizli-konumlar {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #d8e2ef;
+        }
+
+        .hizli-btn {
+            border: 1px solid #b8c7dc;
+            background: #f1f5fb;
+            color: #162b44;
+            border-radius: 7px;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .hizli-btn:hover {
+            background: #e2ebf8;
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: minmax(0, 500px);
+            justify-content: center;
+            gap: 24px;
+        }
+
+        main.acik {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        main:not(.acik) .gizli {
+            display: none;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, .82);
+            backdrop-filter: blur(12px);
+            border: 1px solid #fff;
+            border-radius: 26px;
+            padding: 22px;
+            box-shadow: 0 8px 30px #1d4e7a22;
+        }
+
+        .filtre {
+            border: 1px solid #c5d0e0;
+            background: #fff;
+            border-radius: 9px;
+            padding: 8px 14px;
+            font-size: 14px;
+        }
+
+        .filtre.aktif {
+            background: #d32027;
+            color: #fff;
+        }
+
+        #liste,
+        #gelenler {
+            max-height: 64vh;
+            overflow-y: auto;
+            margin-top: 14px;
+        }
+
+        .kart {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: #fff;
+            border: 1px solid #c5d0e0;
+            color: #111;
+            border-radius: 11px;
+            padding: 13px 16px;
+            margin-bottom: 10px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .kart.secili {
+            border: 3px solid #d32027;
+        }
+
+        .satir {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .satir strong {
+            font-size: 16px;
+        }
+
+        .cip {
+            display: inline-block;
+            background: #e1e8f4;
+            border-radius: 6px;
+            padding: 1px 10px;
+            margin: 4px 6px 2px 0;
+            font-weight: 600;
+            font-size: 12.5px;
+        }
+
+        .hat {
+            background: #d32027;
+            color: #fff;
+            border-radius: 6px;
+            padding: 2px 9px;
+            font-weight: 700;
+        }
+
+        .dk {
+            border-radius: 8px;
+            color: #fff;
+            font-size: 15px;
+            font-weight: 800;
+            padding: 3px 10px;
+        }
+
+        .kirmizi {
+            background: #d32027;
+        }
+
+        .turuncu {
+            background: #e67e22;
+        }
+
+        .gri {
+            background: #6f7885;
+        }
+
+        #kapat {
+            margin-left: auto;
+            border: 0;
+            background: #fff;
+            border-radius: 8px;
+            width: 34px;
+            height: 34px;
+        }
+
+        #harita {
+            height: 520px;
+            border-radius: 16px;
+            border: 1px solid #c5d0e0;
+        }
+
+        .aciklama {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 12px;
+            font-size: 13px;
+        }
+
+        .aciklama i,
+        .nokta {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            box-shadow: 0 0 4px #0008;
+            vertical-align: middle;
+        }
+
+        .pin {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            border: 3px solid #fff;
+            box-shadow: 0 1px 5px #0007;
+        }
+
+        @media (max-width: 1100px) {
+            main.acik {
+                grid-template-columns: minmax(0, 640px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="grup">
+            <a class="btn" href="/anasayfa">← Ana Sayfa</a>
+            <h1>Yakındaki Duraklar</h1>
+            <span class="logo">BoluBüs</span>
+        </div>
+        <div class="grup">
+            <button type="button" class="btn" id="konum">📍 Konumumu Bildir</button>
+            <a class="btn" href="/duyurular">📢 Duyurular</a>
+        </div>
+    </header>
+
+    <main id="duzen">
+        <section class="panel">
+            <h2>Yakındaki Duraklar</h2>
+            <p class="alt">Bulunduğunuz Konuma En Yakın Duraklar</p>
+            <p id="durum" role="status">Konum: Merkez Durak (Değiştirmek için haritaya tıklayın veya aşağıdan seçin)</p>
+            <div class="hizli-konumlar">
+                <button type="button" class="hizli-btn" data-lat="40.7345" data-lng="31.6068" data-ad="Merkez Durak">📍
+                    Merkez</button>
+                <button type="button" class="hizli-btn" data-lat="40.7285" data-lng="31.6138" data-ad="Eski İtfaiye">📍
+                    İtfaiye</button>
+                <button type="button" class="hizli-btn" data-lat="40.7112" data-lng="31.5135" data-ad="BAİBÜ Kampüs">📍
+                    Kampüs</button>
+                <button type="button" class="hizli-btn" data-lat="40.7372" data-lng="31.5885" data-ad="14 Burda AVM">📍
+                    14 Burda</button>
+            </div>
+            <div class="grup">
+                <button type="button" class="filtre aktif" data-m="0">En Yakın</button>
+                <button type="button" class="filtre" data-m="250">250 m</button>
+                <button type="button" class="filtre" data-m="500">500 m</button>
+                <button type="button" class="filtre" data-m="1000">1 km</button>
+            </div>
+            <div id="liste"></div>
+        </section>
+
+        <section class="panel gizli">
+            <h2 id="baslik"></h2>
+            <div id="gelenler"></div>
+        </section>
+
+        <section class="panel gizli">
+            <div class="ust">
+                <h2>Durak &amp; Konum Haritası</h2>
+                <button type="button" id="kapat" aria-label="Panelleri kapat">✕</button>
+            </div>
+            <p class="alt">Konumunuzu değiştirmek için harita üzerinde istediğiniz yere tıklayın</p>
+            <div id="harita"></div>
+            <div class="aciklama">
+                <span><i style="background:#1d74e8"></i> Bulunduğunuz Yer</span>
+                <span><i style="background:#60788f"></i> Diğer Duraklar</span>
+                <span><i style="background:#d32027"></i> Seçili Durak</span>
+            </div>
+        </section>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script src="/js/duraklar.js"></script>
+</body>
+
+</html>

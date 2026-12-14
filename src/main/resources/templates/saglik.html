@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BoluBüs · Sağlık</title>
+
+    <style th:inline="none">
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+        }
+
+        .gizli {
+            display: none !important;
+        }
+
+        body {
+            font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+            color: #0f172a;
+            min-height: 100vh;
+            background-color: #9fd2fb;
+            background-image: url('/images/arkaplan.jpg');
+            background-position: center;
+            background-size: cover;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+        }
+
+        /* ---------- üst çubuk ---------- */
+        .ust {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding: 22px 40px 18px;
+        }
+
+        .ust-sol,
+        .ust-sag {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .sayfa-baslik {
+            margin: 0;
+            font-size: 2.3rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .btn-kirmizi,
+        .btn-beyaz {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 0;
+            border-radius: 14px;
+            padding: 13px 22px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            font-family: inherit;
+        }
+
+        .btn-kirmizi {
+            color: #fff;
+            background: linear-gradient(#ef2b3d, #d41428);
+            box-shadow: 0 5px 14px rgba(212, 20, 40, 0.35);
+        }
+
+        .btn-kirmizi:hover {
+            filter: brightness(1.06);
+        }
+
+        .btn-beyaz {
+            color: #111827;
+            background: #fff;
+            box-shadow: 0 4px 12px rgba(30, 64, 120, 0.2);
+        }
+
+        .btn-beyaz:hover {
+            background: #f1f5f9;
+        }
+
+        .btn-beyaz:disabled,
+        .btn-kirmizi:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .marka {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 800;
+            color: #2b87d9;
+            font-size: 1.15rem;
+        }
+
+        .marka img {
+            height: 44px;
+        }
+
+        .marka-yazi {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .marka-b {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: #e11d2e;
+            color: #fff;
+            font-size: 1.4rem;
+            font-weight: 900;
+        }
+
+        /* ---------- toast ---------- */
+        .toast {
+            position: fixed;
+            top: 92px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 3000;
+            max-width: min(560px, 92vw);
+            padding: 12px 18px;
+            border-radius: 12px;
+            background: #1e3a8a;
+            color: #fff;
+            font-size: 0.92rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .toast.tamam {
+            background: #15803d;
+        }
+
+        .toast.hata {
+            background: #b91c1c;
+        }
+
+        /* ---------- yerleşim ---------- */
+        .sayfa {
+            display: grid;
+            grid-template-columns: minmax(0, 580px);
+            justify-content: center;
+            gap: 24px;
+            padding: 0 32px 28px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        .sayfa.acik {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            justify-content: stretch;
+        }
+
+        .sayfa:not(.acik) .orta,
+        .sayfa:not(.acik) .sag {
+            display: none;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.86);
+            -webkit-backdrop-filter: blur(14px);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 28px;
+            box-shadow: 0 14px 40px rgba(15, 60, 120, 0.25);
+            height: calc(100vh - 150px);
+            min-height: 540px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-baslik {
+            padding: 26px 28px 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .panel-baslik h2 {
+            margin: 0;
+            font-size: 1.55rem;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        /* ---------- sol panel ---------- */
+        .durum {
+            margin: 4px 28px 0;
+            font-size: 0.78rem;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: #ecfdf5;
+            color: #065f46;
+        }
+
+        .durum.yedek {
+            background: #fffbeb;
+            color: #92400e;
+        }
+
+        .filtreler {
+            display: flex;
+            gap: 10px;
+            padding: 16px 28px 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .filtreler::-webkit-scrollbar {
+            display: none;
+        }
+
+        .filtre {
+            flex: 0 0 auto;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #1f2937;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            white-space: nowrap;
+        }
+
+        .filtre:hover {
+            background: #f1f5f9;
+        }
+
+        .filtre.aktif {
+            background: linear-gradient(#ef2b3d, #d41428);
+            border-color: #d41428;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(212, 20, 40, 0.3);
+        }
+
+        .liste-baslik {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 14px 28px 6px;
+        }
+
+        .liste-baslik h3 {
+            margin: 0;
+            font-size: 1.15rem;
+        }
+
+        .sayac {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        .liste {
+            flex: 1;
+            overflow-y: auto;
+            padding: 4px 22px 18px;
+        }
+
+        .kart {
+            position: relative;
+            background: #fff;
+            border: 3px solid transparent;
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(30, 64, 120, 0.12);
+            transition: border-color 0.15s, transform 0.1s;
+        }
+
+        .kart:hover {
+            transform: translateY(-1px);
+        }
+
+        .kart:focus-visible {
+            outline: 3px solid #93c5fd;
+        }
+
+        .kart.secili {
+            border-color: #e11d2e;
+        }
+
+        .kart-ust {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .kart-ad {
+            font-weight: 800;
+            font-size: 1.05rem;
+            line-height: 1.25;
+        }
+
+        .kart-alt {
+            margin-top: 4px;
+            font-size: 0.88rem;
+            color: #334155;
+        }
+
+        .kart-alt span+span:not(:empty)::before {
+            content: " • ";
+        }
+
+        .kart-adres {
+            margin-top: 2px;
+            font-size: 0.8rem;
+            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .kart-hat {
+            margin-top: 8px;
+            font-size: 0.88rem;
+            color: #334155;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .yildiz {
+            display: none;
+            position: absolute;
+            right: 12px;
+            bottom: 10px;
+            color: #f59e0b;
+            font-size: 1.1rem;
+        }
+
+        .kart.favori .yildiz {
+            display: block;
+        }
+
+        .bos {
+            text-align: center;
+            color: #64748b;
+            padding: 24px 8px;
+        }
+
+        .panel-alt {
+            padding: 12px 28px;
+            font-size: 0.85rem;
+            color: #334155;
+            background: rgba(241, 245, 249, 0.9);
+        }
+
+        /* ---------- rozetler ---------- */
+        .rozet {
+            flex: 0 0 auto;
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            padding: 5px 10px;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+
+        .rozet.nobetci {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .rozet.acil {
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+
+        .rozet.asm {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .rozet.yedek {
+            background: #fef3c7;
+            color: #b45309;
+        }
+
+        /* ---------- orta panel ---------- */
+        .orta-ic {
+            padding: 0 28px 24px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .hero {
+            position: relative;
+            height: 210px;
+            border-radius: 18px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #fecaca, #fca5a5);
+            margin-bottom: 14px;
+        }
+
+        .hero.hero-eczane {
+            background: linear-gradient(135deg, #bbf7d0, #86efac);
+        }
+
+        .hero.hero-asm {
+            background: linear-gradient(135deg, #bfdbfe, #93c5fd);
+        }
+
+        .hero-emoji {
+            font-size: 4.5rem;
+            opacity: 0.9;
+        }
+
+        .hero-img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+        }
+
+        .hero-pill {
+            position: absolute;
+            z-index: 2;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .hero-pill.ust-pill {
+            top: 12px;
+            left: 12px;
+            color: #dc2626;
+        }
+
+        .hero-pill.alt-pill {
+            bottom: 12px;
+            left: 12px;
+            color: #334155;
+        }
+
+        .etiketler {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .etiket-chip {
+            padding: 7px 12px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .etiket-chip.e1 {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .etiket-chip.e2 {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .etiket-chip.e3 {
+            background: #fce7f3;
+            color: #be185d;
+        }
+
+        .bilgi-satir {
+            display: flex;
+            gap: 10px;
+            padding: 7px 0;
+            font-size: 0.98rem;
+            line-height: 1.4;
+        }
+
+        .b-ikon {
+            flex: 0 0 24px;
+            text-align: center;
+        }
+
+        .bilgi-satir a {
+            color: #1d4ed8;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .ayirac {
+            border: 0;
+            border-top: 1px solid #e2e8f0;
+            margin: 12px 0;
+        }
+
+        .butonlar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .butonlar button {
+            flex: 1 1 auto;
+            justify-content: center;
+        }
+
+        .lnk-google {
+            display: inline-block;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #1d4ed8;
+            text-decoration: none;
+        }
+
+        .bilgi {
+            font-size: 0.85rem;
+            padding: 8px 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            background: #eff6ff;
+            color: #1e40af;
+        }
+
+        .bilgi.tamam {
+            background: #ecfdf5;
+            color: #065f46;
+        }
+
+        .bilgi.hata {
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .bilgi.uyari {
+            background: #fffbeb;
+            color: #92400e;
+        }
+
+        /* ---------- sağ panel / harita ---------- */
+        .kapat {
+            flex: 0 0 auto;
+            border: 0;
+            background: #e2e8f0;
+            color: #334155;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            font-size: 1.05rem;
+            cursor: pointer;
+        }
+
+        .kapat:hover {
+            background: #fca5a5;
+        }
+
+        .harita-kutu {
+            position: relative;
+            flex: 1;
+            min-height: 340px;
+            margin: 8px 28px 28px;
+            border-radius: 18px;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+        }
+
+        #harita {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            background: #e2e8f0;
+        }
+
+        .harita-mesaj {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 1100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+            background: rgba(241, 245, 249, 0.96);
+            color: #334155;
+        }
+
+        .harita-mesaj .btn-beyaz {
+            margin-top: 8px;
+            border: 1px solid #cbd5e1;
+        }
+
+        .lejant {
+            position: absolute;
+            left: 12px;
+            right: 12px;
+            bottom: 12px;
+            z-index: 1000;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 16px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 8px 12px;
+            font-size: 0.8rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+        }
+
+        .lj {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .lj-ikon {
+            font-weight: 900;
+        }
+
+        .lj-ikon.h {
+            color: #dc2626;
+        }
+
+        .lj-ikon.e {
+            color: #16a34a;
+        }
+
+        .lj-ikon.a {
+            color: #2563eb;
+        }
+
+        .lj-nokta {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: #2563eb;
+            display: inline-block;
+        }
+
+        /* harita işaretçileri */
+        .pin {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            color: var(--r);
+            border: 3px solid var(--r);
+            font-weight: 900;
+            font-size: 15px;
+            line-height: 1;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+        }
+
+        .pin.sec {
+            background: var(--r);
+            color: #fff;
+            font-size: 22px;
+            border-color: #fff;
+        }
+
+        .ben-nokta {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: #2563eb;
+            border: 3px solid #fff;
+            box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.25);
+        }
+
+        .nokta-etiket {
+            font-weight: 700;
+            font-size: 12px;
+            border-radius: 8px;
+            border: 0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        .nokta-etiket.secili {
+            font-size: 13px;
+        }
+
+        .rota-etiket {
+            font-weight: 800;
+            color: #1d4ed8;
+            border-radius: 10px;
+            border: 0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        .locate-ctl a {
+            font-size: 20px;
+            line-height: 30px;
+            text-align: center;
+            text-decoration: none;
+            color: #111827;
+        }
+
+        /* ---------- duyuru penceresi ---------- */
+        .modal-arka {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 4000;
+            background: rgba(15, 23, 42, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal {
+            background: #fff;
+            border-radius: 22px;
+            padding: 24px 26px;
+            width: min(520px, 100%);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+        }
+
+        .modal-ust {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .modal-ust h3 {
+            margin: 0;
+            font-size: 1.3rem;
+        }
+
+        .modal ul {
+            padding-left: 20px;
+            line-height: 1.7;
+            margin: 8px 0 0;
+        }
+
+        /* ---------- küçük ekranlar ---------- */
+        @media (max-width: 1250px) {
+            .sayfa.acik {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .sayfa.acik .sag {
+                grid-column: 1 / -1;
+                height: 520px;
+                min-height: 520px;
+            }
+        }
+
+        @media (max-width: 800px) {
+            .ust {
+                padding: 16px 16px 12px;
+            }
+
+            .sayfa,
+            .sayfa.acik {
+                grid-template-columns: minmax(0, 1fr);
+                padding: 0 12px 20px;
+            }
+
+            .panel {
+                height: auto;
+                min-height: 0;
+            }
+
+            .sol .liste {
+                max-height: 60vh;
+            }
+
+            .sayfa.acik .sag {
+                height: 480px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="ust">
+        <div class="ust-sol">
+            <a class="btn-kirmizi" th:href="@{/anasayfa}">← Ana Sayfa</a>
+            <h1 class="sayfa-baslik">Sağlık</h1>
+            <div class="marka">
+                <img th:src="@{/images/logo.png}" alt="BoluBüs"
+                    onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+                <span class="marka-yazi" style="display:none"><span class="marka-b">B</span>BoluBüs</span>
+            </div>
+        </div>
+        <div class="ust-sag">
+            <button type="button" class="btn-beyaz" id="btnKonum">📍 Konumumu Bildir</button>
+            <button type="button" class="btn-kirmizi" id="btnDuyuru">📢 Duyurular</button>
+        </div>
+    </header>
+
+    <div class="toast gizli" id="toast"></div>
+
+    <main id="sayfa" class="sayfa">
+
+        <!-- SOL PANEL -->
+        <section class="panel sol">
+            <div class="panel-baslik">
+                <h2>Sağlık Kuruluşları &amp; Nöbetçi Eczaneler</h2>
+            </div>
+            <div class="durum" th:classappend="${eczaneCanli} ? 'canli' : 'yedek'" th:text="${eczaneDurum}"></div>
+
+            <div class="filtreler" id="filtreler">
+                <button type="button" class="filtre aktif" data-filtre="tumu">Tümü</button>
+                <button type="button" class="filtre" data-filtre="hastane">➕ Hastaneler</button>
+                <button type="button" class="filtre" data-filtre="eczane">💊 Nöbetçi Eczaneler</button>
+                <button type="button" class="filtre" data-filtre="asm">👥 Aile Sağlığı</button>
+                <button type="button" class="filtre" data-filtre="favori">★ Favoriler</button>
+            </div>
+
+            <div class="liste-baslik">
+                <h3>Yakındaki Keşif Noktaları</h3>
+                <span class="sayac" id="sayac"></span>
+            </div>
+
+            <div class="liste" id="liste">
+                <div class="kart" th:each="k : ${kurumlar}" role="button" tabindex="0"
+                    th:attr="data-id=${k.id},data-tur=${k.tur},data-ad=${k.ad},data-adres=${k.adres},data-tel=${k.telefon},data-nobet=${k.nobetSaati},data-aciklama=${k.aciklama},data-tip=${k.tip},data-durum=${k.durum},data-saat=${k.calismaSaati},data-hatlar=${k.hatlar},data-etiketler=${k.etiketler},data-lat=${k.enlem},data-lng=${k.boylam},data-nobetci=${k.nobetci},data-acil24=${k.acil24},data-yedek=${k.yedek}">
+                    <div class="kart-ust">
+                        <div class="kart-ad" th:text="${k.ad}">Ad</div>
+                        <div>
+                            <span class="rozet nobetci" th:if="${k.tur == 'ECZANE' and k.nobetci}">✚ NÖBETÇİ<span
+                                    class="rz-mesafe"></span></span>
+                            <span class="rozet yedek" th:if="${k.tur == 'ECZANE' and k.yedek and not k.nobetci}">YEDEK
+                                VERİ<span class="rz-mesafe"></span></span>
+                            <span class="rozet acil" th:if="${k.tur == 'HASTANE'}">24 SAAT ACİL<span
+                                    class="rz-mesafe"></span></span>
+                            <span class="rozet asm" th:if="${k.tur == 'ASM'}">AİLE SAĞLIĞI<span
+                                    class="rz-mesafe"></span></span>
+                        </div>
+                    </div>
+                    <div class="kart-alt"><span th:text="${k.tip}">Tip</span><span class="km"></span><span
+                            th:text="${k.durum}">Durum</span></div>
+                    <div class="kart-adres" th:text="${k.adres}">Adres</div>
+                    <div class="kart-hat" th:if="${not #strings.isEmpty(k.hatlar)}">🚌 <span
+                            th:text="${k.hatlar + ' ile Ulaşım'}">Hat</span></div>
+                    <span class="yildiz" title="Favori">★</span>
+                </div>
+                <div class="bos gizli" id="bosMesaj">Bu filtrede kayıt bulunamadı.</div>
+            </div>
+
+            <div class="panel-alt">🚑 Acil durumlarda <b>112</b>'yi arayın.</div>
+        </section>
+
+        <!-- ORTA PANEL: DETAY -->
+        <section class="panel orta" id="ortaPanel">
+            <div class="panel-baslik">
+                <h2 id="dBaslik">Kurum seçin</h2>
+            </div>
+            <div class="orta-ic">
+                <div class="hero hero-hastane" id="dHero">
+                    <img id="dHeroImg" class="hero-img" alt="" style="display:none">
+                    <span class="hero-emoji" id="dHeroEmoji">🏥</span>
+                    <span class="hero-pill ust-pill" id="dHeroRozet"></span>
+                    <span class="hero-pill alt-pill" id="dHeroTip"></span>
+                </div>
+
+                <div class="etiketler" id="dEtiketler"></div>
+
+                <div class="bilgi-satir" id="dAdresSatir"><span class="b-ikon">📍</span>
+                    <div><b>Adres:</b> <span id="dAdres"></span></div>
+                </div>
+                <div class="bilgi-satir" id="dSaatSatir"><span class="b-ikon">🕒</span>
+                    <div><b>Ziyaret / Hizmet Saatleri:</b><br><span id="dSaat"></span></div>
+                </div>
+                <div class="bilgi-satir" id="dTelSatir"><span class="b-ikon">📞</span>
+                    <div><b>Telefon:</b> <a id="dTel" href="#"></a></div>
+                </div>
+                <div class="bilgi-satir" id="dNobetSatir"><span class="b-ikon">⏱️</span>
+                    <div><b>Nöbet Durumu:</b> <span id="dNobet"></span></div>
+                </div>
+                <div class="bilgi-satir" id="dUlasimSatir"><span class="b-ikon">🚌</span>
+                    <div><b>Ulaşım:</b> <span id="dUlasim"></span></div>
+                </div>
+                <div class="bilgi-satir" id="dAciklamaSatir"><span class="b-ikon">ℹ️</span>
+                    <div><span id="dAciklama"></span></div>
+                </div>
+
+                <hr class="ayirac">
+
+                <div class="butonlar">
+                    <button type="button" class="btn-kirmizi" id="btnRota">📍 Rota Oluştur / Nasıl Giderim?</button>
+                    <button type="button" class="btn-beyaz" id="btnFav">⭐ Favorilere Ekle</button>
+                </div>
+                <a class="lnk-google" id="lnkGoogle" href="#" target="_blank" rel="noopener">Google Haritalar'da aç
+                    ↗</a>
+                <div class="bilgi gizli" id="dRotaBilgi"></div>
+            </div>
+        </section>
+
+        <!-- SAĞ PANEL: HARİTA -->
+        <section class="panel sag" id="sagPanel">
+            <div class="panel-baslik">
+                <h2>Sağlık Haritası · Yakındaki Noktalar</h2>
+                <button type="button" class="kapat" id="btnKapat" title="Panelleri kapat" aria-label="Kapat">✕</button>
+            </div>
+            <div class="harita-kutu">
+                <div id="harita"></div>
+                <div class="lejant">
+                    <span class="lj"><span class="lj-ikon h">✚</span> Hastane</span>
+                    <span class="lj"><span class="lj-ikon e">✚</span> Nöbetçi Eczane</span>
+                    <span class="lj"><span class="lj-ikon a">✚</span> Aile Sağlığı</span>
+                    <span class="lj"><span class="lj-nokta"></span> Bulunduğunuz Yer</span>
+                </div>
+                <div class="harita-mesaj gizli" id="haritaMesaj">
+                    <div>
+                        <p>Harita kütüphanesi yüklenemedi (internet bağlantısı veya CDN engeli olabilir).<br>
+                            Diğer tüm özellikler çalışmaya devam eder.</p>
+                        <button type="button" class="btn-beyaz" id="btnTekrar">Tekrar dene</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- DUYURULAR -->
+    <div class="modal-arka gizli" id="duyuruModal">
+        <div class="modal" role="dialog" aria-modal="true">
+            <div class="modal-ust">
+                <h3>📢 Duyurular</h3>
+                <button type="button" class="kapat" id="btnDuyuruKapat" aria-label="Kapat">✕</button>
+            </div>
+            <ul>
+                <li>🚑 Acil durumlarda <b>112</b>'yi arayın.</li>
+                <li>💊 Nöbetçi eczaneler her gün sabah 08:30'da değişir.</li>
+                <li th:text="${'ℹ️ ' + eczaneDurum}">Durum</li>
+                <li>📞 MHRS randevu: <b>ALO 182</b> · Sağlık Bakanlığı danışma: <b>ALO 184</b></li>
+            </ul>
+        </div>
+    </div>
+
+    <script th:inline="none">
+        (function () {
+            'use strict';
+
+            var FAV_ANAHTAR = 'bolubus_saglik_favoriler';
+            var BOLU_MERKEZ = [40.7360, 31.6061];
+            var LEAFLET_KAYNAKLARI = [
+                {
+                    js: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
+                    css: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css'
+                },
+                {
+                    js: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+                    css: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'
+                },
+                {
+                    js: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+                    css: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
+                }
+            ];
+            var IKON = { HASTANE: '🏥', ECZANE: '💊', ASM: '🩺' };
+            var RENK = { HASTANE: '#dc2626', ECZANE: '#16a34a', ASM: '#2563eb' };
+
+            var SAGLIK_GORSELLER = [
+                { anahtar: ['eğitim araştırma', 'egitim arastirma', 'üniversite', 'universite'], dosya: 'eğitim araştırma hastanesi (üniversite hastanesi).jpg' },
+                { anahtar: ['fizik tedavi', 'rehabilitasyon'], dosya: 'İzzet Baysal Fizik Tedavi ve Rehabilitasyon Eğitim ve Araştırma Hastanesi.jpg' },
+                { anahtar: ['devlet hastanesi'], dosya: 'bolu izzet baysal devlet hastanesi.png' },
+                { anahtar: ['çağsu', 'cagsu'], dosya: 'özel çağsu hastanesi.jpg' },
+                { anahtar: ['karaçayır', 'karacayir'], dosya: 'karaçayır asm.jpg' },
+                { anahtar: ['şifa', 'sifa'], dosya: 'şifa eczane.jpg' },
+                { anahtar: ['sevim'], dosya: 'sevim eczane.jpg' },
+                { anahtar: ['saruhan'], dosya: 'saruhan eczane.jpg' },
+                { anahtar: ['organik'], dosya: 'organik eczane.jpg' },
+                { anahtar: ['irem'], dosya: 'irem eczane.jpg' },
+                { anahtar: ['stad'], dosya: 'eczane stad.png' },
+                { anahtar: ['doğal', 'dogal'], dosya: 'doğal eczane.png' }
+            ];
+
+            function gorselBul(ad, id) {
+                var aranan = (String(ad || '') + ' ' + String(id || '')).toLocaleLowerCase('tr-TR');
+                for (var i = 0; i < SAGLIK_GORSELLER.length; i++) {
+                    var kayit = SAGLIK_GORSELLER[i];
+                    for (var j = 0; j < kayit.anahtar.length; j++) {
+                        if (aranan.indexOf(kayit.anahtar[j]) > -1) {
+                            return '/gorsel?ad=' + encodeURIComponent(kayit.dosya);
+                        }
+                    }
+                }
+                return null;
+            }
+
+            function $(id) { return document.getElementById(id); }
+
+            var sayfa = $('sayfa');
+            if (!sayfa) { return; }
+
+            var liste = $('liste');
+            var bosMesaj = $('bosMesaj');
+            var sayac = $('sayac');
+            var toastEl = $('toast');
+            var kartlar = Array.prototype.slice.call(document.querySelectorAll('.kart'));
+            var filtreBtnler = Array.prototype.slice.call(document.querySelectorAll('.filtre'));
+
+            var dBaslik = $('dBaslik'), dHero = $('dHero'), dHeroImg = $('dHeroImg');
+            var dHeroEmoji = $('dHeroEmoji'), dHeroRozet = $('dHeroRozet'), dHeroTip = $('dHeroTip');
+            var dEtiketler = $('dEtiketler');
+            var dAdres = $('dAdres'), dAdresSatir = $('dAdresSatir');
+            var dSaat = $('dSaat'), dSaatSatir = $('dSaatSatir');
+            var dTel = $('dTel'), dTelSatir = $('dTelSatir');
+            var dNobet = $('dNobet'), dNobetSatir = $('dNobetSatir');
+            var dUlasim = $('dUlasim'), dUlasimSatir = $('dUlasimSatir');
+            var dAciklama = $('dAciklama'), dAciklamaSatir = $('dAciklamaSatir');
+            var dRotaBilgi = $('dRotaBilgi');
+            var btnKonum = $('btnKonum'), btnRota = $('btnRota'), btnFav = $('btnFav');
+            var btnDuyuru = $('btnDuyuru'), duyuruModal = $('duyuruModal'), btnDuyuruKapat = $('btnDuyuruKapat');
+            var lnkGoogle = $('lnkGoogle'), btnKapat = $('btnKapat'), btnTekrar = $('btnTekrar');
+            var haritaDiv = $('harita'), haritaMesaj = $('haritaMesaj');
+
+            var kurumlar = {};
+            var secili = null;
+            var aktifFiltre = 'tumu';
+            var konum = null;
+            var toastZaman = null;
+
+            var harita = null;
+            var isaretciler = {};
+            var benIsaretci = null;
+            var benDaire = null;
+            var rotaKatmani = null;
+            var leafletSozu = null;
+
+            // ------------------------------------------------------------ yardımcılar
+
+            function kacis(s) {
+                return String(s).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+
+            function sayi(n) {
+                return n.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+            }
+
+            function mesafeYaz(km) {
+                return km < 1 ? Math.round(km * 1000) + ' m' : sayi(km) + ' km';
+            }
+
+            function sureYaz(dk) {
+                dk = Math.round(dk);
+                if (dk < 60) { return dk + ' dk'; }
+                return Math.floor(dk / 60) + ' sa ' + (dk % 60) + ' dk';
+            }
+
+            function mesafeKm(lat1, lng1, lat2, lng2) {
+                var R = 6371;
+                var dLat = (lat2 - lat1) * Math.PI / 180;
+                var dLng = (lng2 - lng1) * Math.PI / 180;
+                var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+                return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            }
+
+            function sayiCoz(v) {
+                return parseFloat(String(v).replace(',', '.'));
+            }
+
+            function toast(metin, sinif) {
+                clearTimeout(toastZaman);
+                if (!metin) { toastEl.className = 'toast gizli'; return; }
+                toastEl.textContent = metin;
+                toastEl.className = 'toast' + (sinif ? ' ' + sinif : '');
+                toastZaman = setTimeout(function () { toastEl.className = 'toast gizli'; }, 7000);
+            }
+
+            function bilgiYaz(el, metin, sinif) {
+                el.textContent = metin || '';
+                el.className = 'bilgi' + (sinif ? ' ' + sinif : '');
+                el.classList.toggle('gizli', !metin);
+            }
+
+            // ------------------------------------------------------------ favoriler
+
+            function favOku() {
+                try {
+                    var h = window.localStorage.getItem(FAV_ANAHTAR);
+                    var a = h ? JSON.parse(h) : [];
+                    return Array.isArray(a) ? a : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function favYaz(a) {
+                try { window.localStorage.setItem(FAV_ANAHTAR, JSON.stringify(a)); } catch (e) { /* sessiz */ }
+            }
+
+            var favoriler = favOku();
+
+            function favMi(id) { return favoriler.indexOf(id) > -1; }
+
+            function favKartlariGuncelle() {
+                kartlar.forEach(function (k) {
+                    k.classList.toggle('favori', favMi(k.dataset.id));
+                });
+            }
+
+            function favButonGuncelle() {
+                if (!secili) { return; }
+                btnFav.textContent = favMi(secili.id) ? '★ Favorilerden Çıkar' : '⭐ Favorilere Ekle';
+            }
+
+            function favToggle() {
+                if (!secili) { return; }
+                var i = favoriler.indexOf(secili.id);
+                if (i > -1) { favoriler.splice(i, 1); } else { favoriler.push(secili.id); }
+                favYaz(favoriler);
+                favButonGuncelle();
+                favKartlariGuncelle();
+                if (aktifFiltre === 'favori') { filtrele('favori'); }
+            }
+
+            // ------------------------------------------------------------ veri ve filtre
+
+            kartlar.forEach(function (k) {
+                var d = k.dataset;
+                kurumlar[d.id] = {
+                    id: d.id,
+                    tur: d.tur,
+                    ad: d.ad || '',
+                    adres: d.adres || '',
+                    tel: d.tel || '',
+                    nobet: d.nobet || '',
+                    aciklama: d.aciklama || '',
+                    tip: d.tip || '',
+                    durum: d.durum || '',
+                    saat: d.saat || '',
+                    hatlar: d.hatlar || '',
+                    etiketler: d.etiketler || '',
+                    lat: sayiCoz(d.lat),
+                    lng: sayiCoz(d.lng),
+                    nobetci: d.nobetci === 'true',
+                    acil24: d.acil24 === 'true',
+                    yedek: d.yedek === 'true',
+                    km: null
+                };
+            });
+
+            function filtrele(f) {
+                aktifFiltre = f;
+                filtreBtnler.forEach(function (b) {
+                    b.classList.toggle('aktif', b.dataset.filtre === f);
+                });
+                var n = 0;
+                kartlar.forEach(function (k) {
+                    var d = kurumlar[k.dataset.id];
+                    var goster = f === 'tumu' ||
+                        (f === 'hastane' && d.tur === 'HASTANE') ||
+                        (f === 'eczane' && d.tur === 'ECZANE') ||
+                        (f === 'asm' && d.tur === 'ASM') ||
+                        (f === 'favori' && favMi(d.id));
+                    k.classList.toggle('gizli', !goster);
+                    if (goster) { n++; }
+                });
+                sayac.textContent = n + ' kayıt';
+                bosMesaj.classList.toggle('gizli', n > 0);
+            }
+
+            function mesafeleriGuncelle() {
+                if (!konum) { return; }
+                var sirali = kartlar.slice();
+                sirali.forEach(function (k) {
+                    var d = kurumlar[k.dataset.id];
+                    d.km = mesafeKm(konum.lat, konum.lng, d.lat, d.lng);
+                    var m = mesafeYaz(d.km);
+                    var e1 = k.querySelector('.km');
+                    if (e1) { e1.textContent = m; }
+                    var e2 = k.querySelector('.rz-mesafe');
+                    if (e2) { e2.textContent = ' · ' + m; }
+                });
+                sirali.sort(function (a, b) {
+                    return kurumlar[a.dataset.id].km - kurumlar[b.dataset.id].km;
+                });
+                sirali.forEach(function (k) { liste.insertBefore(k, bosMesaj); });
+            }
+
+            // ------------------------------------------------------------ detay paneli
+
+            function satir(satirEl, degerEl, metin) {
+                degerEl.textContent = metin || '';
+                satirEl.classList.toggle('gizli', !metin);
+            }
+
+            function heroDoldur(d) {
+                dHeroEmoji.textContent = IKON[d.tur] || '🏥';
+                dHeroEmoji.style.display = 'block';
+                dHero.className = 'hero hero-' + d.tur.toLowerCase();
+
+                if (d.tur === 'HASTANE') { dHeroRozet.textContent = '✚ Acil Servis: 24 Saat Açık'; }
+                else if (d.tur === 'ECZANE') { dHeroRozet.textContent = d.nobetci ? '✚ Bugün Nöbetçi' : '✚ Yedek Veri'; }
+                else { dHeroRozet.textContent = '✚ Aile Sağlığı Merkezi'; }
+                dHeroTip.textContent = d.tip || '';
+                dHeroTip.classList.toggle('gizli', !d.tip);
+
+                var gorselYol = gorselBul(d.ad, d.id);
+                dHeroImg.style.display = 'none';
+                if (gorselYol) {
+                    dHeroImg.onload = function () {
+                        dHeroImg.style.display = 'block';
+                        dHeroEmoji.style.display = 'none';
+                    };
+                    dHeroImg.onerror = function () {
+                        dHeroImg.style.display = 'none';
+                        dHeroEmoji.style.display = 'block';
+                    };
+                    dHeroImg.src = gorselYol;
+                }
+            }
+
+            function detayDoldur(d) {
+                dBaslik.textContent = d.ad;
+                heroDoldur(d);
+
+                dEtiketler.innerHTML = '';
+                var sinifler = ['e1', 'e2', 'e3'];
+                d.etiketler.split(',').forEach(function (t, i) {
+                    t = t.trim();
+                    if (!t) { return; }
+                    var s = document.createElement('span');
+                    s.className = 'etiket-chip ' + sinifler[i % 3];
+                    s.textContent = t;
+                    dEtiketler.appendChild(s);
+                });
+
+                satir(dAdresSatir, dAdres, d.adres);
+                satir(dSaatSatir, dSaat, d.saat);
+                if (d.tel) {
+                    dTel.textContent = d.tel;
+                    dTel.href = 'tel:' + d.tel.replace(/[^0-9+]/g, '');
+                }
+                dTelSatir.classList.toggle('gizli', !d.tel);
+                satir(dNobetSatir, dNobet, d.nobet);
+                satir(dUlasimSatir, dUlasim, d.hatlar ? d.hatlar + ' ile ulaşım' : '');
+                satir(dAciklamaSatir, dAciklama, d.aciklama);
+
+                lnkGoogle.href = 'https://www.google.com/maps/dir/?api=1&destination=' +
+                    d.lat + ',' + d.lng + '&travelmode=driving';
+
+                bilgiYaz(dRotaBilgi, '', '');
+                favButonGuncelle();
+            }
+
+            function panelAc() { sayfa.classList.add('acik'); }
+
+            function kapat() {
+                sayfa.classList.remove('acik');
+                secili = null;
+                kartlar.forEach(function (k) { k.classList.remove('secili'); });
+                rotaTemizle();
+                etiketGuncelle();
+            }
+
+            function kartSec(id) {
+                var d = kurumlar[id];
+                if (!d) { return; }
+                secili = d;
+                kartlar.forEach(function (k) {
+                    k.classList.toggle('secili', k.dataset.id === id);
+                });
+                detayDoldur(d);
+                panelAc();
+                rotaTemizle();
+                haritayiGoster(d);
+            }
+
+            // ------------------------------------------------------------ Leaflet yükleme
+
+            function betikYukle(url, ms) {
+                return new Promise(function (coz, red) {
+                    var s = document.createElement('script');
+                    var bitti = false;
+                    var t = setTimeout(function () {
+                        if (bitti) { return; }
+                        bitti = true;
+                        if (s.parentNode) { s.parentNode.removeChild(s); }
+                        red(new Error('zaman aşımı'));
+                    }, ms);
+                    s.onload = function () {
+                        if (bitti) { return; }
+                        bitti = true; clearTimeout(t); coz();
+                    };
+                    s.onerror = function () {
+                        if (bitti) { return; }
+                        bitti = true; clearTimeout(t);
+                        if (s.parentNode) { s.parentNode.removeChild(s); }
+                        red(new Error('yüklenemedi'));
+                    };
+                    s.src = url;
+                    document.head.appendChild(s);
+                });
+            }
+
+            function stilYukle(url) {
+                return new Promise(function (coz) {
+                    var l = document.createElement('link');
+                    var t = setTimeout(coz, 4000);
+                    l.rel = 'stylesheet';
+                    l.href = url;
+                    l.onload = function () { clearTimeout(t); coz(); };
+                    l.onerror = function () { clearTimeout(t); coz(); };
+                    document.head.appendChild(l);
+                });
+            }
+
+            function leafletHazirla() {
+                if (window.L && window.L.map) { return Promise.resolve(); }
+                if (leafletSozu) { return leafletSozu; }
+
+                function dene(i) {
+                    if (i >= LEAFLET_KAYNAKLARI.length) {
+                        return Promise.reject(new Error('Leaflet yüklenemedi'));
+                    }
+                    var k = LEAFLET_KAYNAKLARI[i];
+                    return betikYukle(k.js, 9000)
+                        .then(function () {
+                            if (!(window.L && window.L.map)) { throw new Error('L tanımsız'); }
+                            return stilYukle(k.css);
+                        })
+                        .catch(function () { return dene(i + 1); });
+                }
+
+                leafletSozu = dene(0);
+                leafletSozu.catch(function () { leafletSozu = null; });
+                return leafletSozu;
+            }
+
+            // ------------------------------------------------------------ harita
+
+            function pinIkon(d, sec) {
+                var s = sec ? 42 : 30;
+                return L.divIcon({
+                    className: '',
+                    html: '<div class="pin' + (sec ? ' sec' : '') + '" style="--r:' + RENK[d.tur] + '">✚</div>',
+                    iconSize: [s, s],
+                    iconAnchor: [s / 2, s / 2]
+                });
+            }
+
+            function haritaOlustur() {
+                if (harita || !(window.L && window.L.map)) { return; }
+                harita = L.map('harita', { zoomControl: false }).setView(BOLU_MERKEZ, 13);
+                L.control.zoom({ position: 'topright' }).addTo(harita);
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıda bulunanlar'
+                }).addTo(harita);
+
+                var LocateKontrol = L.Control.extend({
+                    options: { position: 'topright' },
+                    onAdd: function () {
+                        var div = L.DomUtil.create('div', 'leaflet-bar locate-ctl');
+                        var a = L.DomUtil.create('a', '', div);
+                        a.href = '#';
+                        a.title = 'Konumumu bul';
+                        a.innerHTML = '◎';
+                        L.DomEvent.on(a, 'click', function (e) {
+                            L.DomEvent.preventDefault(e);
+                            L.DomEvent.stopPropagation(e);
+                            konumAl(function () {
+                                if (harita && konum && mesafeKm(konum.lat, konum.lng, BOLU_MERKEZ[0], BOLU_MERKEZ[1]) < 30) {
+                                    harita.setView([konum.lat, konum.lng], 15);
+                                }
+                            }, null);
+                        });
+                        return div;
+                    }
+                });
+                new LocateKontrol().addTo(harita);
+
+                Object.keys(kurumlar).forEach(function (id) {
+                    var d = kurumlar[id];
+                    var m = L.marker([d.lat, d.lng], { icon: pinIkon(d, false) }).addTo(harita);
+                    m.on('click', function () { kartSec(id); });
+                    isaretciler[id] = m;
+                });
+
+                if ('ResizeObserver' in window) {
+                    new ResizeObserver(function () {
+                        if (harita) { harita.invalidateSize(); }
+                    }).observe(haritaDiv);
+                }
+            }
+
+            function etiketGuncelle() {
+                if (!harita) { return; }
+                Object.keys(isaretciler).forEach(function (id) {
+                    var m = isaretciler[id];
+                    var d = kurumlar[id];
+                    var sec = !!(secili && secili.id === id);
+                    m.setIcon(pinIkon(d, sec));
+                    m.setZIndexOffset(sec ? 1000 : 0);
+                    m.unbindTooltip();
+                    m.bindTooltip(kacis(d.ad), {
+                        permanent: sec,
+                        direction: 'right',
+                        offset: [sec ? 22 : 16, 0],
+                        className: 'nokta-etiket' + (sec ? ' secili' : '')
+                    });
+                });
+            }
+
+            function benIsaretle() {
+                if (!harita || !konum) { return; }
+                if (benIsaretci) { harita.removeLayer(benIsaretci); benIsaretci = null; }
+                if (benDaire) { harita.removeLayer(benDaire); benDaire = null; }
+                benIsaretci = L.marker([konum.lat, konum.lng], {
+                    icon: L.divIcon({
+                        className: '',
+                        html: '<div class="ben-nokta"></div>',
+                        iconSize: [20, 20],
+                        iconAnchor: [10, 10]
+                    }),
+                    zIndexOffset: 900
+                }).addTo(harita);
+                benIsaretci.bindTooltip('Bulunduğunuz Yer', {
+                    direction: 'bottom', offset: [0, 10], className: 'nokta-etiket'
+                });
+                if (konum.dogruluk > 0 && konum.dogruluk < 5000) {
+                    benDaire = L.circle([konum.lat, konum.lng], {
+                        radius: konum.dogruluk, color: '#2563eb', weight: 1, fillOpacity: 0.08
+                    }).addTo(harita);
+                }
+            }
+
+            function rotaTemizle() {
+                if (harita && rotaKatmani) { harita.removeLayer(rotaKatmani); }
+                rotaKatmani = null;
+            }
+
+            function haritaYenile(d) {
+                if (!harita) { return; }
+                harita.invalidateSize();
+                if (d) { harita.setView([d.lat, d.lng], 16, { animate: false }); }
+                [80, 250, 600].forEach(function (ms) {
+                    setTimeout(function () { if (harita) { harita.invalidateSize(); } }, ms);
+                });
+            }
+
+            function haritayiGoster(d) {
+                haritaMesaj.classList.add('gizli');
+                leafletHazirla().then(function () {
+                    if (secili !== d) { return; }
+                    haritaOlustur();
+                    etiketGuncelle();
+                    benIsaretle();
+                    haritaYenile(d);
+                }).catch(function () {
+                    if (secili === d) { haritaMesaj.classList.remove('gizli'); }
+                });
+            }
+
+            // ------------------------------------------------------------ konum ve rota
+
+            function konumAl(basarili, basarisiz) {
+                if (!navigator.geolocation) {
+                    toast('Tarayıcınız konum özelliğini desteklemiyor.', 'hata');
+                    if (basarisiz) { basarisiz(); }
+                    return;
+                }
+                btnKonum.disabled = true;
+                toast('Konum alınıyor… Tarayıcı izin isterse “İzin ver” seçeneğini işaretleyin.', '');
+
+                navigator.geolocation.getCurrentPosition(function (p) {
+                    btnKonum.disabled = false;
+                    konum = { lat: p.coords.latitude, lng: p.coords.longitude, dogruluk: p.coords.accuracy || 0 };
+                    mesafeleriGuncelle();
+                    toast('Konumunuz alındı (±' + Math.round(konum.dogruluk) + ' m). Liste size yakınlığa göre sıralandı.', 'tamam');
+                    leafletHazirla().then(function () {
+                        haritaOlustur();
+                        benIsaretle();
+                    }).catch(function () { /* harita yoksa sorun değil */ });
+                    if (basarili) { basarili(); }
+                }, function (err) {
+                    btnKonum.disabled = false;
+                    var m = 'Konumunuz alınamadı.';
+                    if (err && err.code === 1) {
+                        m = 'Konum izni reddedildi. Adres çubuğundaki konum simgesinden izin verip tekrar deneyin.';
+                    } else if (err && err.code === 2) {
+                        m = 'Konumunuz belirlenemedi (konum servisi kapalı olabilir).';
+                    } else if (err && err.code === 3) {
+                        m = 'Konum alma zaman aşımına uğradı. Tekrar deneyin.';
+                    }
+                    toast(m, 'hata');
+                    if (basarisiz) { basarisiz(); }
+                }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+            }
+
+            function rotaEtiketi(s) {
+                return s.kusUcusu
+                    ? 'Kuş uçuşu ≈ ' + sayi(s.km) + ' km'
+                    : '🚗 ' + sureYaz(s.dk) + ' · ' + sayi(s.km) + ' km';
+            }
+
+            function rotaBilgiYaz(s) {
+                if (s.kusUcusu) {
+                    bilgiYaz(dRotaBilgi, 'Yol rotası alınamadı. Kuş uçuşu mesafe ≈ ' + sayi(s.km) +
+                        ' km. Ayrıntılı rota için “Google Haritalar\'da aç” bağlantısını kullanabilirsiniz.', 'uyari');
+                } else {
+                    bilgiYaz(dRotaBilgi, rotaEtiketi(s) + ' (araçla)', 'tamam');
+                }
+            }
+
+            function rotaCiz(hedef) {
+                btnRota.disabled = true;
+                bilgiYaz(dRotaBilgi, 'Rota hesaplanıyor…', '');
+
+                var url = 'https://router.project-osrm.org/route/v1/driving/' +
+                    konum.lng + ',' + konum.lat + ';' + hedef.lng + ',' + hedef.lat +
+                    '?overview=full&geometries=geojson';
+                var ctrl = ('AbortController' in window) ? new AbortController() : null;
+                var zamanAsimi = setTimeout(function () { if (ctrl) { ctrl.abort(); } }, 10000);
+
+                fetch(url, ctrl ? { signal: ctrl.signal } : {})
+                    .then(function (r) {
+                        if (!r.ok) { throw new Error('HTTP ' + r.status); }
+                        return r.json();
+                    })
+                    .then(function (j) {
+                        if (!j.routes || !j.routes.length) { throw new Error('rota yok'); }
+                        var r = j.routes[0];
+                        return {
+                            noktalar: r.geometry.coordinates.map(function (c) { return [c[1], c[0]]; }),
+                            km: r.distance / 1000,
+                            dk: r.duration / 60,
+                            kusUcusu: false
+                        };
+                    })
+                    .catch(function () {
+                        return {
+                            noktalar: [[konum.lat, konum.lng], [hedef.lat, hedef.lng]],
+                            km: mesafeKm(konum.lat, konum.lng, hedef.lat, hedef.lng),
+                            dk: null,
+                            kusUcusu: true
+                        };
+                    })
+                    .then(function (s) {
+                        clearTimeout(zamanAsimi);
+                        if (secili !== hedef) { return null; }
+                        rotaBilgiYaz(s);
+                        return leafletHazirla().then(function () {
+                            if (secili !== hedef) { return; }
+                            haritaOlustur();
+                            etiketGuncelle();
+                            benIsaretle();
+                            if (!harita) { return; }
+                            harita.invalidateSize();
+                            rotaTemizle();
+                            rotaKatmani = L.polyline(s.noktalar, {
+                                color: '#2563eb', weight: 5, opacity: 0.85,
+                                dashArray: s.kusUcusu ? '8 8' : null
+                            }).addTo(harita);
+                            rotaKatmani.bindTooltip(rotaEtiketi(s), {
+                                permanent: true, direction: 'center', className: 'rota-etiket'
+                            });
+                            var orta = s.noktalar[Math.floor(s.noktalar.length / 2)];
+                            rotaKatmani.openTooltip(orta);
+                            harita.fitBounds(rotaKatmani.getBounds(), { padding: [40, 40] });
+                        }).catch(function () { /* harita yoksa yalnızca metin bilgisi gösterilir */ });
+                    })
+                    .then(function () { btnRota.disabled = false; },
+                        function () { btnRota.disabled = false; });
+            }
+
+            function rotaOlustur() {
+                if (!secili) { return; }
+                var hedef = secili;
+                if (!konum) {
+                    konumAl(function () { rotaCiz(hedef); }, function () {
+                        bilgiYaz(dRotaBilgi, 'Konum alınamadığı için rota çizilemedi. “Google Haritalar\'da aç” bağlantısı konumunuzu kendisi kullanır.', 'uyari');
+                    });
+                    return;
+                }
+                rotaCiz(hedef);
+            }
+
+            // ------------------------------------------------------------ olaylar
+
+            filtreBtnler.forEach(function (b) {
+                b.addEventListener('click', function () { filtrele(b.dataset.filtre); });
+            });
+
+            kartlar.forEach(function (k) {
+                k.addEventListener('click', function () { kartSec(k.dataset.id); });
+                k.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        kartSec(k.dataset.id);
+                    }
+                });
+            });
+
+            btnKonum.addEventListener('click', function () { konumAl(null, null); });
+            btnRota.addEventListener('click', rotaOlustur);
+            btnFav.addEventListener('click', favToggle);
+            btnKapat.addEventListener('click', kapat);
+            btnTekrar.addEventListener('click', function () {
+                leafletSozu = null;
+                if (secili) { haritayiGoster(secili); }
+            });
+
+            btnDuyuru.addEventListener('click', function () { duyuruModal.classList.remove('gizli'); });
+            btnDuyuruKapat.addEventListener('click', function () { duyuruModal.classList.add('gizli'); });
+            duyuruModal.addEventListener('click', function (e) {
+                if (e.target === duyuruModal) { duyuruModal.classList.add('gizli'); }
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key !== 'Escape') { return; }
+                if (!duyuruModal.classList.contains('gizli')) { duyuruModal.classList.add('gizli'); return; }
+                if (sayfa.classList.contains('acik')) { kapat(); }
+            });
+
+            window.addEventListener('resize', function () { if (harita) { harita.invalidateSize(); } });
+
+            window.kartSec = kartSec;
+            window.filtrele = filtrele;
+
+            // ------------------------------------------------------------ başlangıç
+
+            favKartlariGuncelle();
+            filtrele('tumu');
+            leafletHazirla().catch(function () { /* sessiz */ });
+        })();
+    </script>
+</body>
+
+</html>

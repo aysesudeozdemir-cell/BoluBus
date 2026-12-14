@@ -1,0 +1,12 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+data/*.lock.db
+*.zip
+bolubus-tum-kodlar.txt
+proje_tam.txt

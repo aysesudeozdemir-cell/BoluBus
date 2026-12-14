@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nereye Gitmek İstiyorsun? - BoluBüs</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: #111;
+            min-height: 100vh;
+            padding: 28px 3vw;
+            background: #7cc4f2 url('/images/arkaplan.jpg') center / cover fixed;
+        }
+
+        header,
+        .grup {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        header {
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            font-size: clamp(24px, 2.6vw, 40px);
+        }
+
+        h2 {
+            font-size: 21px;
+            margin-bottom: 12px;
+        }
+
+        .logo {
+            color: #fff;
+            font-weight: 800;
+            font-size: 24px;
+            text-shadow: 0 1px 4px #0006;
+        }
+
+        button,
+        .btn {
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .btn {
+            background: #d32027;
+            color: #fff;
+            border: 0;
+            border-radius: 10px;
+            padding: 11px 18px;
+            font-weight: 700;
+            font-size: 15px;
+            text-decoration: none;
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: 420px minmax(0, 1fr);
+            gap: 24px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 960px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, .86);
+            backdrop-filter: blur(12px);
+            border: 1px solid #fff;
+            border-radius: 26px;
+            padding: 22px;
+            box-shadow: 0 8px 30px #1d4e7a22;
+        }
+
+        .form-grup {
+            margin-bottom: 12px;
+        }
+
+        .form-grup label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: #334;
+            margin-bottom: 5px;
+        }
+
+        .form-grup select {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid #c5d0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            background: #fff;
+        }
+
+        .buton-satir {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn-ara {
+            flex: 1;
+            background: #d32027;
+            color: #fff;
+            border: 0;
+            border-radius: 10px;
+            padding: 12px;
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .btn-ara:hover {
+            background: #b5181e;
+        }
+
+        .btn-degistir {
+            background: #fff;
+            border: 1px solid #c5d0e0;
+            border-radius: 10px;
+            padding: 0 14px;
+            font-size: 18px;
+        }
+
+        #sonuclar {
+            margin-top: 16px;
+            max-height: 48vh;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .rota-karti {
+            background: #fff;
+            border: 1px solid #c5d0e0;
+            border-radius: 12px;
+            padding: 13px 15px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .rota-karti.secili {
+            border: 3px solid #d32027;
+        }
+
+        .rota-ust {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .hat-rozet {
+            color: #fff;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 7px;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .rota-tip {
+            font-weight: 700;
+            font-size: 13.5px;
+            flex: 1;
+        }
+
+        .rota-sure {
+            font-weight: 800;
+            color: #d32027;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .rota-bilgi {
+            font-size: 12.5px;
+            color: #556;
+            margin-top: 6px;
+        }
+
+        .adim-listesi {
+            margin: 8px 0 0 18px;
+            font-size: 12.5px;
+            color: #223;
+            line-height: 1.5;
+        }
+
+        .bos-mesaj {
+            text-align: center;
+            padding: 18px;
+            color: #445;
+            font-size: 14px;
+            background: #fff;
+            border-radius: 12px;
+        }
+
+        #map {
+            width: 100%;
+            height: 620px;
+            border-radius: 18px;
+            border: 1px solid #c5d0e0;
+            z-index: 1;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="grup">
+            <a class="btn" href="/anasayfa">← Ana Sayfa</a>
+            <h1>Nereye Gitmek İstiyorsun?</h1>
+            <span class="logo">BoluBüs</span>
+        </div>
+        <div class="grup">
+            <a class="btn" href="/duraklar">🚏 Duraklar</a>
+            <a class="btn" href="/otobusler">🚌 Otobüsler</a>
+        </div>
+    </header>
+
+    <main>
+        <section class="panel">
+            <h2>Rota Seçimi</h2>
+
+            <div class="form-grup">
+                <label for="baslangic">Başlangıç Durağı</label>
+                <select id="baslangic">
+                    <option th:each="n : ${noktalar}" th:value="${n.ad}" th:text="${n.ad}"
+                        th:selected="${n.ad == 'Dörtyol' or n.ad == 'İzzet Baysal Caddesi / Dörtyol'}"></option>
+                </select>
+            </div>
+
+            <div class="form-grup">
+                <label for="varis">Varış Durağı</label>
+                <select id="varis">
+                    <option th:each="n : ${noktalar}" th:value="${n.ad}" th:text="${n.ad}"
+                        th:selected="${n.ad == 'Üniversite (BAİBÜ Gölköy Kampüsü)' or n.ad == 'BAİBÜ Merkez Durak'}">
+                    </option>
+                </select>
+            </div>
+
+            <div class="buton-satir">
+                <button type="button" class="btn-ara" onclick="ara()">Rota Bul</button>
+                <button type="button" class="btn-degistir" onclick="duraklariDegistir()"
+                    title="Durakları Değiştir">⇅</button>
+            </div>
+
+            <div id="sonuclar"></div>
+        </section>
+
+        <section class="panel">
+            <div id="map"></div>
+        </section>
+    </main>
+
+    <script>
+        const map = L.map('map').setView([40.7356, 31.6082], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        let activeLayers = [];
+        let globalRotalar = [];
+
+        function haritayiTemizle() {
+            activeLayers.forEach(l => map.removeLayer(l));
+            activeLayers = [];
+        }
+
+        async function ara() {
+            const baslangic = document.getElementById('baslangic').value;
+            const varis = document.getElementById('varis').value;
+            const sonuclarDiv = document.getElementById('sonuclar');
+
+            if (!baslangic || !varis || baslangic === varis) {
+                sonuclarDiv.innerHTML = `<div class="bos-mesaj">⚠️ Başlangıç ve varış durağı aynı olamaz.</div>`;
+                return;
+            }
+
+            sonuclarDiv.innerHTML = `<div class="bos-mesaj">⏳ Rota hesaplanıyor...</div>`;
+            haritayiTemizle();
+
+            try {
+                const res = await fetch(`/guzergah/api/ara?baslangic=${encodeURIComponent(baslangic)}&varis=${encodeURIComponent(varis)}`);
+                globalRotalar = await res.json();
+
+                if (!globalRotalar || globalRotalar.length === 0) {
+                    sonuclarDiv.innerHTML = `<div class="bos-mesaj">😔 Bu iki durak arasında uygun otobüs hattı bulunamadı.</div>`;
+                    return;
+                }
+
+                sonuclarDiv.innerHTML = '';
+                globalRotalar.forEach((r, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'rota-karti' + (idx === 0 ? ' secili' : '');
+                    card.onclick = () => rotayiSec(idx);
+
+                    const isYuru = r.id === 'YÜRÜ';
+                    const renk = isYuru ? '#2563eb' : (r.id.includes('->') ? '#ea580c' : '#16a34a');
+                    const badgeStyle = `background-color: ${renk}`;
+
+                    let adimlarHtml = '';
+                    if (r.duraklar && r.duraklar.length > 0) {
+                        adimlarHtml = `<ul class="adim-listesi">` +
+                            r.duraklar.map(d => `<li>${d.ad}</li>`).join('') +
+                            `</ul>`;
+                    }
+
+                    card.innerHTML = `
+                        <div class="rota-ust">
+                            <span class="hat-rozet" style="${badgeStyle}">${r.id}</span>
+                            <span class="rota-tip">${r.hatAdi}</span>
+                            <span class="rota-sure">~${r.sureDk} dk</span>
+                        </div>
+                        <div class="rota-bilgi">
+                            ${r.aktarma} ${r.enHizli ? '• ⭐ En Hızlı Seçenek' : ''}
+                        </div>
+                        ${adimlarHtml}
+                    `;
+                    sonuclarDiv.appendChild(card);
+                });
+
+                rotayiSec(0);
+            } catch (err) {
+                console.error(err);
+                sonuclarDiv.innerHTML = `<div class="bos-mesaj">❌ Rota hesaplanırken bir hata oluştu.</div>`;
+            }
+        }
+
+        async function rotayiSec(index) {
+            document.querySelectorAll('.rota-karti').forEach((el, i) => {
+                el.classList.toggle('secili', i === index);
+            });
+
+            const r = globalRotalar[index];
+            if (!r || !r.duraklar || r.duraklar.length === 0) return;
+
+            haritayiTemizle();
+
+            const noktalar = r.duraklar.map(k => [k.lat, k.lng]);
+            const isYuru = r.id === 'YÜRÜ';
+            const renk = isYuru ? '#2563eb' : (r.id.includes('->') ? '#ea580c' : '#16a34a');
+
+            noktalar.forEach((pt, idx) => {
+                const k = r.duraklar[idx];
+                const isIlk = idx === 0;
+                const isSon = idx === noktalar.length - 1;
+
+                const marker = L.circleMarker(pt, {
+                    radius: (isIlk || isSon) ? 8 : 5,
+                    fillColor: isIlk ? '#16a34a' : (isSon ? '#dc2626' : renk),
+                    color: '#ffffff',
+                    weight: 2,
+                    fillOpacity: 1
+                }).addTo(map);
+
+                marker.bindPopup(`<b>${k.ad}</b><br>${isIlk ? '🟢 Başlangıç' : (isSon ? '🔴 Varış' : 'Ara Durak')}`);
+                activeLayers.push(marker);
+            });
+
+            let cizgiKoordinatlari = noktalar;
+            try {
+                const coordsStr = noktalar.map(p => `${p[1]},${p[0]}`).join(';');
+                const profile = isYuru ? 'foot' : 'driving';
+                const osrmUrl = `https://router.project-osrm.org/route/v1/${profile}/${coordsStr}?overview=full&geometries=geojson`;
+                const osrmRes = await fetch(osrmUrl);
+                const osrmData = await osrmRes.json();
+
+                if (osrmData.routes && osrmData.routes.length > 0) {
+                    cizgiKoordinatlari = osrmData.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+                }
+            } catch (e) { }
+
+            const polyline = L.polyline(cizgiKoordinatlari, {
+                color: renk,
+                weight: 5,
+                opacity: 0.85,
+                dashArray: isYuru ? '8, 8' : null
+            }).addTo(map);
+
+            activeLayers.push(polyline);
+            map.fitBounds(polyline.getBounds(), { padding: [40, 40] });
+        }
+
+        function duraklariDegistir() {
+            const b = document.getElementById('baslangic');
+            const v = document.getElementById('varis');
+            const temp = b.value;
+            b.value = v.value;
+            v.value = temp;
+            ara();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => map.invalidateSize(), 200);
+            ara();
+        });
+    </script>
+</body>
+
+</html>
